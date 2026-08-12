@@ -595,8 +595,8 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
 <nav class="top-nav">
   <a href="#" class="nav-logo" onclick="showSection('home');return false;">오직커리어 <span>자소서/면접</span></a>
   <div class="nav-right">
-    <a href="#" class="nav-link" onclick="showSection('gen');return false;">1분 자기소개</a>
     <a href="#" class="nav-link" onclick="showSection('structure');return false;">자소서 구조화</a>
+    <a href="#" class="nav-link" onclick="showSection('gen');return false;">1분 자기소개</a>
     <a href="#" class="nav-link" onclick="showSection('interview');return false;">면접 예상 질문</a>
     <a href="https://www.instagram.com/ojic_career/" target="_blank" class="nav-ig">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85C2.38 3.85 3.9 2.31 7.15 2.16 8.42 2.1 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.62-6.78-6.98-6.98C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.41-10.84a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
@@ -607,8 +607,8 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
 
 <div class="bottom-nav">
   <a data-section="home" onclick="showSection('home');return false;" href="#">홈</a>
-  <a data-section="gen" onclick="showSection('gen');return false;" href="#">1분소개</a>
   <a data-section="structure" onclick="showSection('structure');return false;" href="#">구조화</a>
+  <a data-section="gen" onclick="showSection('gen');return false;" href="#">1분소개</a>
   <a data-section="interview" onclick="showSection('interview');return false;" href="#">면접질문</a>
 </div>
 
@@ -621,16 +621,16 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
     1분 자기소개를 만들고, 본문을 STAR 구조로 다듬고, 예상 면접 질문까지 준비해보세요.
   </p>
   <div class="home-menu-grid">
-    <div class="menu-card" onclick="showSection('gen');">
-      <div class="menu-num">01</div>
-      <h3>1분 자기소개서 생성</h3>
-      <p>키워드와 경험을 입력하면 자연스러운 하나의 이야기로 새롭게 조합해드려요.</p>
-      <div class="menu-cta">시작하기 →</div>
-    </div>
     <div class="menu-card" onclick="showSection('structure');">
-      <div class="menu-num">02</div>
+      <div class="menu-num">01</div>
       <h3>자소서 본문 구조화</h3>
       <p>편하게 쓴 초안을 제목-결론-STAR 구조로 정리하고 성과 수치를 점검해요.</p>
+      <div class="menu-cta">시작하기 →</div>
+    </div>
+    <div class="menu-card" onclick="showSection('gen');">
+      <div class="menu-num">02</div>
+      <h3>1분 자기소개 생성</h3>
+      <p>키워드와 경험을 입력하면 자연스러운 하나의 이야기로 새롭게 조합해드려요.</p>
       <div class="menu-cta">시작하기 →</div>
     </div>
     <div class="menu-card" onclick="showSection('interview');">
@@ -642,9 +642,9 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
   </div>
 </section>
 
-<!-- ── MENU 1: 1분 자기소개서 생성 ──────────────────────────────────── -->
+<!-- ── MENU 2: 1분 자기소개 생성 ──────────────────────────────────── -->
 <section class="section" id="gen">
-  <div class="section-title">1분 자기소개서 생성</div>
+  <div class="section-title">1분 자기소개 생성</div>
   <div class="section-subtitle">입력한 내용을 그대로 나열하지 않고, 자연스러운 하나의 이야기로 새롭게 조합해드려요.</div>
   <div class="card">
     <div class="form-group">
@@ -683,7 +683,7 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
   </div>
 </section>
 
-<!-- ── MENU 2: 자소서 본문 구조화 ──────────────────────────────────── -->
+<!-- ── MENU 1: 자소서 본문 구조화 ──────────────────────────────────── -->
 <section class="section" id="structure">
   <div class="section-title">자소서 본문 구조화</div>
   <div class="section-subtitle">편하게 쓴 초안을 제목 - 결론 - STAR 구조로 정리하고, 숫자로 표현할 성과가 있는지 점검해드려요.</div>
@@ -744,7 +744,7 @@ function showSection(id) {
   if (navBtn) navBtn.classList.add('active-tab');
 }
 
-// ─── 1분 자기소개서 생성 ──────────────────────────────────────────────────────
+// ─── 1분 자기소개 생성 ────────────────────────────────────────────────────────
 const GEN_OPENERS = [
   k => `안녕하세요, ${k[0]}, ${k[1]}, ${k[2]}라는 세 단어로 저를 표현할 수 있는 지원자입니다.`,
   k => `${k[0]}, ${k[1]}, ${k[2]}. 이 세 단어가 저를 가장 잘 설명합니다.`,
