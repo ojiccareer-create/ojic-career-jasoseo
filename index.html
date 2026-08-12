@@ -1352,17 +1352,35 @@ function stClassify(sentences) {
   return buckets;
 }
 
+// 어절(단어) 단위로만 잘라 문장 중간에서 끊기지 않게 하고, 말줄임표(…)를 붙이지 않는다.
+function coreWords(sentence, maxChars) {
+  const stripped = (sentence || '').replace(/[.!?]+$/, '').trim();
+  const words = stripped.split(/\s+/).filter(Boolean);
+  const picked = [];
+  let len = 0;
+  for (const w of words) {
+    const nextLen = len + w.length + (picked.length ? 1 : 0);
+    if (picked.length && nextLen > maxChars) break;
+    picked.push(w);
+    len = nextLen;
+  }
+  return picked.join(' ');
+}
+
 function stExtractTitle(sentences, buckets) {
   const numSrc = buckets.result[0] || sentences.find(hasNumber) || '';
   const numMatch = numSrc.match(/\d+(\.\d+)?\s*(%|퍼센트|배|명|건|점|위|개월|년|일|주|만원|억원|원)?/);
   const numberPhrase = numMatch ? numMatch[0].trim() : '';
 
-  let core = (sentences[0] || '').replace(/[.!?]+$/, '');
-  if (core.length > 20) core = core.slice(0, 20) + '…';
+  const core = coreWords(sentences[0], 26);
 
-  return numberPhrase
-    ? `[ ${numberPhrase} 성과로 증명한 ${core} ]`
-    : `[ ${core} ]`;
+  // core 뒤에 항상 고정된 명사구를 붙여, core가 어떤 어미로 끝나든
+  // 제목 전체는 개조식·명사로 마무리되도록 한다.
+  const inner = numberPhrase
+    ? `${core} · ${numberPhrase} 성과`
+    : `${core} · 도전과 성장의 기록`;
+
+  return `[ ${inner} ]`;
 }
 
 function stFillBlock(id, arr, emptyMsg) {
