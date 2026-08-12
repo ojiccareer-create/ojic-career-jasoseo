@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>오직커리어 자소서 도구</title>
+<title>오직커리어 자소서 / 면접 도구</title>
 <style>
 
   :root {
@@ -558,6 +558,33 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
 }
 .star-block p { font-size: 15px; line-height: 1.75; color: var(--gray-200); }
 
+/* ── INTERVIEW FAQ ─────────────────────────────────────────────────────── */
+.faq-list { display: flex; flex-direction: column; gap: 10px; }
+.faq-item {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-sm); overflow: hidden;
+}
+.faq-item summary {
+  padding: 16px 20px; cursor: pointer; font-size: 15px; font-weight: 600;
+  list-style: none; display: flex; align-items: flex-start; gap: 12px;
+  color: var(--white);
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-num { color: var(--blue-light); font-weight: 800; flex-shrink: 0; }
+.faq-toggle {
+  margin-left: auto; flex-shrink: 0; color: var(--gray-400); font-size: 18px;
+  font-weight: 700; transition: transform .2s;
+}
+.faq-item[open] .faq-toggle { transform: rotate(45deg); }
+.faq-guide {
+  padding: 0 20px 18px 48px; font-size: 14px; line-height: 1.75; color: var(--gray-200);
+}
+.faq-guide-label {
+  font-size: 12px; font-weight: 700; color: var(--blue-light);
+  text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; display: block;
+}
+
 /* ── MISC ──────────────────────────────────────────────────────────────── */
 .field-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 @media (max-width: 560px) { .field-row3 { grid-template-columns: 1fr; } }
@@ -566,11 +593,12 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
 </head>
 <body>
 <nav class="top-nav">
-  <a href="#" class="nav-logo" onclick="showSection('home');return false;">오직커리어<span>·자소서</span></a>
+  <a href="#" class="nav-logo" onclick="showSection('home');return false;">오직커리어 <span>자소서/면접</span></a>
   <div class="nav-right">
     <a href="#" class="nav-link" onclick="showSection('mbti');mbtiShowStep('select');return false;">성격유형 강점약점</a>
     <a href="#" class="nav-link" onclick="showSection('gen');return false;">1분 자기소개</a>
     <a href="#" class="nav-link" onclick="showSection('structure');return false;">자소서 구조화</a>
+    <a href="#" class="nav-link" onclick="showSection('interview');return false;">면접 예상 질문</a>
     <a href="https://www.instagram.com/ojic_career/" target="_blank" class="nav-ig">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85C2.38 3.85 3.9 2.31 7.15 2.16 8.42 2.1 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.62-6.78-6.98-6.98C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.41-10.84a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
       @ojic_career
@@ -583,15 +611,16 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
   <a data-section="mbti" onclick="showSection('mbti');mbtiShowStep('select');return false;" href="#">성격유형</a>
   <a data-section="gen" onclick="showSection('gen');return false;" href="#">1분소개</a>
   <a data-section="structure" onclick="showSection('structure');return false;" href="#">구조화</a>
+  <a data-section="interview" onclick="showSection('interview');return false;" href="#">면접질문</a>
 </div>
 
 <section class="section active" id="home">
-  <div class="hero-badge">✦ 오직커리어 자소서 도구</div>
+  <div class="hero-badge">✦ 오직커리어 자소서 / 면접 도구</div>
   <h1 style="font-size:clamp(30px,5vw,52px);font-weight:800;letter-spacing:-1px;margin-bottom:16px">
-    자소서, 오직커리어와<br>함께 완성하세요
+    자소서, 면접<br>오직커리어와 함께 완성하세요
   </h1>
   <p style="color:var(--gray-400);font-size:16px;max-width:560px;line-height:1.7;margin-bottom:8px">
-    성격유형으로 강점을 찾고, 1분 자기소개를 만들고, 본문을 STAR 구조로 다듬어보세요.
+    성격유형으로 강점을 찾고, 1분 자기소개를 만들고, 본문을 STAR 구조로 다듬고, 예상 면접 질문까지 준비해보세요.
   </p>
   <div class="home-menu-grid">
     <div class="menu-card" onclick="showSection('mbti');mbtiShowStep('select');">
@@ -610,6 +639,12 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
       <div class="menu-num">03</div>
       <h3>자소서 본문 구조화</h3>
       <p>편하게 쓴 초안을 제목-결론-STAR 구조로 정리하고 성과 수치를 점검해요.</p>
+      <div class="menu-cta">시작하기 →</div>
+    </div>
+    <div class="menu-card" onclick="showSection('interview');">
+      <div class="menu-num">04</div>
+      <h3>면접 예상 질문</h3>
+      <p>자주 나오는 면접 질문 30개와 질문별 답변 방향 가이드를 확인해보세요.</p>
       <div class="menu-cta">시작하기 →</div>
     </div>
   </div>
@@ -721,6 +756,13 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
       <button class="btn-restart" onclick="stCopy()">전체 복사</button>
     </div>
   </div>
+</section>
+
+<!-- ── MENU 4: 면접 예상 질문 ──────────────────────────────────────── -->
+<section class="section" id="interview">
+  <div class="section-title">면접 예상 질문</div>
+  <div class="section-subtitle">자주 나오는 면접 질문 30개와, 질문별로 어떻게 답변하면 좋을지 방향을 정리했어요. 질문을 눌러 가이드를 확인하세요.</div>
+  <div class="faq-list" id="interview-list"></div>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -1438,6 +1480,50 @@ function stCopy() {
   showToast('복사되었습니다.');
 }
 
+// ─── 면접 예상 질문 ───────────────────────────────────────────────────────────
+const INTERVIEW_QUESTIONS = [
+  { q: '지원한 회사·직무에 지원한 이유는 무엇인가요?', guide: '회사의 사업·제품과 본인의 경험·역량을 연결해 "왜 이 회사여야만 하는지"를 구체적으로 설명하세요. 산업 현황이나 최근 이슈를 언급해 지원 동기에 진정성을 더하고, 입사 후 기여하고 싶은 방향으로 마무리하세요.' },
+  { q: '지금 다른 회사·직무에도 지원했나요?', guide: '솔직하게 답하되, 지원한 직무들 사이의 공통된 방향성(같은 직무군, 같은 산업)을 강조해 커리어 목표가 일관됨을 보여주세요. 이 회사를 우선순위에 두는 이유를 짧게 덧붙이면 좋습니다.' },
+  { q: '지원한 직무가 아닌 다른 부서에 배치된다면 어떻게 하겠습니까?', guide: '회사의 결정을 존중하는 유연한 태도를 보이되, 지원 직무에 대한 의지도 함께 전달하세요. "어떤 자리에서도 빠르게 적응해 기여하겠다"는 톤으로 답하는 것이 안전합니다.' },
+  { q: '이번에 불합격한다면 어떻게 하시겠습니까?', guide: '좌절보다는 개선 의지를 보여주는 방향으로 답하세요. 피드백을 참고해 부족한 점을 보완하고 재도전하겠다는 태도, 또는 관련 역량을 더 쌓겠다는 구체적 계획을 언급하면 좋습니다.' },
+  { q: '현재 재직 중이라면 언제부터 출근이 가능한가요?', guide: '현 직장의 인수인계 기간을 존중하는 모습을 보이면서도 회사 채용 일정에 맞추려는 의지를 함께 전달하세요. 구체적인 가능 시점(예: 2주~1개월 내)을 제시하면 신뢰를 줍니다.' },
+  { q: '직업을 선택하는 본인만의 기준은 무엇인가요?', guide: '연봉·워라밸 같은 표면적 기준보다 성장 가능성, 직무 적합성, 조직 문화 등 회사와 연결 지을 수 있는 기준을 제시하고, 그 기준에 지금 지원한 회사가 왜 부합하는지 이어서 설명하세요.' },
+  { q: '지원한 직무가 실제로 어떤 일을 한다고 생각하나요?', guide: '채용공고나 회사 정보를 바탕으로 직무의 핵심 업무를 구체적으로 설명하세요. 막연한 이해가 아니라 실제 업무 프로세스를 알고 있다는 인상을 주는 것이 중요합니다.' },
+  { q: '이 직무에 관심을 갖게 된 계기는 무엇인가요?', guide: '특정 경험(수업, 인턴, 프로젝트, 사건 등)에서 시작된 스토리를 시간 순서로 짧게 풀어내세요. 계기가 구체적일수록 지원 동기의 진정성이 높아 보입니다.' },
+  { q: '앞으로 어떤 사람이 되고 싶은가요?', guide: '추상적인 인성보다 직무·커리어와 연결된 목표(예: 이 분야의 전문가)를 제시하고, 그 목표를 위해 지금 하고 있는 노력을 함께 언급하면 설득력이 높아집니다.' },
+  { q: '인생에서 궁극적으로 이루고 싶은 목표는 무엇인가요?', guide: '너무 개인적이거나 직무와 무관한 목표보다, 일과 삶에서 함께 추구할 수 있는 방향(전문성, 사회적 기여 등)을 제시하고 회사에서의 성장과 자연스럽게 연결하세요.' },
+  { q: '다른 회사도 있는데 굳이 이 회사를 지원한 이유가 있나요?', guide: '지원 동기 질문과 비슷하지만 "경쟁사 대비 차별점"에 초점을 맞추세요. 이 회사만의 강점(기술력, 문화, 사업 방향 등)을 구체적으로 짚고 본인과의 연결고리를 강조하세요.' },
+  { q: '리더로서 일했던 경험이 있나요?', guide: '직함이 없어도 괜찮습니다. 팀을 이끌며 목표를 설정하고 구성원을 조율한 구체적 상황을 STAR 구조로 설명하고, 그 결과나 배운 점을 수치와 함께 제시하세요.' },
+  { q: '본인이 주도해서 조직에 성과를 낸 사례와, 실패한 사례는?', guide: '성과 사례는 숫자로 증명하고, 실패 사례는 원인 분석과 이후 개선한 행동까지 이어서 답하세요. 실패를 숨기기보다 배움으로 전환하는 태도가 더 좋은 인상을 남깁니다.' },
+  { q: '조직 내 갈등이나 의견을 조정·통합하는 역할을 해본 적이 있나요?', guide: '갈등의 원인을 객관적으로 설명하고, 본인이 어떤 태도(경청, 중재)로 접근했는지, 그 결과 관계나 성과가 어떻게 개선됐는지 순서대로 답하세요.' },
+  { q: '스트레스는 주로 언제 받나요?', guide: '너무 사소하거나 너무 심각한 상황은 피하고, 업무와 관련된 현실적인 상황(마감 압박, 협업 지연 등)을 예로 들되 부정적인 인상을 남기지 않도록 담담하게 서술하세요.' },
+  { q: '스트레스는 어떻게 해소하나요?', guide: '건강하고 지속 가능한 방법(운동, 취미, 대화 등)을 구체적으로 제시하세요. 해소 후 다시 업무에 집중하는 루틴까지 언급하면 자기관리 역량을 보여줄 수 있습니다.' },
+  { q: '정직하게 행동해서 오히려 손해를 본 경험이 있나요?', guide: '정직을 선택한 구체적 상황과 그로 인한 단기적 손해를 담백하게 설명한 뒤, 장기적으로는 신뢰를 얻었거나 옳은 선택이었다는 결론으로 마무리하세요.' },
+  { q: '인생에서 가장 힘들었던 경험 한 가지를 설명해주세요.', guide: '사적으로 너무 무거운 이야기보다 업무·학업과 연결 지을 수 있는 경험을 선택하세요. 어려움 자체보다 그것을 극복한 과정과 이후 달라진 태도에 더 많은 비중을 두세요.' },
+  { q: '다른 사람들은 포기했지만 끝까지 실행해서 성공한 경험이 있나요?', guide: '포기하고 싶었던 구체적인 순간과, 그럼에도 지속한 이유(목표 의식, 책임감 등)를 명확히 밝히고 최종 성과를 수치로 제시하세요.' },
+  { q: '본인의 강점과 약점은 무엇이며, 그 근거는 무엇인가요?', guide: '강점은 직무와 연결된 것으로 고르고 구체적 사례를 근거로 제시하세요. 약점은 실제 약점이되, 이를 보완하기 위한 노력을 함께 답해 성장 가능성을 보여주세요.' },
+  { q: '고객을 만족시킨 경험이 있나요? 본인에게 가장 중요한 고객은 누구인가요?', guide: '외부 고객이 없다면 동료, 팀, 학과 등 넓은 의미의 \'고객\' 개념으로 답해도 좋습니다. 고객의 니즈를 파악한 과정과 이를 충족시킨 구체적 행동을 중심으로 설명하세요.' },
+  { q: '대학교 때 동아리 등 학교 외 활동은 무엇을 했나요?', guide: '활동 나열보다 그 안에서 맡은 역할과 배운 점, 직무와 연결되는 역량을 중심으로 압축해서 설명하세요.' },
+  { q: '오늘 이 자리에서 불합격한다면 그 이유는 무엇일 것 같나요?', guide: '자기 비하가 아니라 객관적인 자기 평가를 보여주는 질문입니다. 실제로 보완이 필요한 부분을 담백하게 인정하되, 그럼에도 왜 채용할 가치가 있는지 짧게 덧붙이세요.' },
+  { q: '회사를 다니지 않는다면 어떻게 돈을 벌겠습니까?', guide: '다소 예상 밖의 질문이지만 진로에 대한 주도성과 실행력을 보는 질문입니다. 현실적이고 구체적인 대안을 짧게 언급하되, 그럼에도 지금은 이 회사에서 성장하고 싶다는 결론으로 연결하세요.' },
+  { q: '최근에 인상 깊게 본 기사나 이슈가 있나요?', guide: '지원 산업·직무와 관련된 최신 이슈를 미리 준비해두세요. 단순 요약이 아니라 그 이슈에 대한 본인의 생각이나 회사에 미칠 영향까지 짧게 덧붙이면 좋습니다.' },
+  { q: '입사 후 퇴사를 고민하게 된다면 어떤 상황일 것 같나요?', guide: '"퇴사하지 않겠다"는 무조건적 답변보다, 본인이 중요하게 생각하는 가치(정당한 평가, 성장 기회 등)가 심각하게 훼손되는 극단적 상황을 예로 들어 현실감 있게 답하세요.' },
+  { q: '입사 후 회사에 바라는 점이 한 가지 있다면 무엇인가요?', guide: '급여·복지 같은 조건보다 성장 기회, 피드백 문화 등 업무 몰입과 관련된 바람을 제시하면 프로페셔널한 인상을 줍니다.' },
+  { q: '해외 근무나 지방 근무가 가능한가요?', guide: '실제 가능 여부를 솔직하게 답하되, 가능하다면 적극성을, 어렵다면 그 이유와 대안을 함께 제시해 무조건 회피하는 인상을 주지 않도록 하세요.' },
+  { q: '마지막으로 하고 싶은 말이 있다면 자유롭게 말씀해주세요.', guide: '새로운 이야기를 꺼내기보다 지금까지 답변한 핵심 강점을 한 문장으로 요약하고, 입사 후 기여하고 싶은 포부로 마무리하세요.' },
+  { q: '본인을 채용해야 하는 이유는 무엇이라고 생각하나요?', guide: '직무에 필요한 역량 중 본인이 가장 자신 있는 한두 가지로 좁혀서, 구체적 성과와 함께 "이 회사에 기여할 수 있는 지점"으로 연결해 답하세요.' }
+];
+
+function renderInterviewList() {
+  const list = document.getElementById('interview-list');
+  list.innerHTML = INTERVIEW_QUESTIONS.map((item, i) => `
+    <details class="faq-item">
+      <summary><span class="faq-num">Q${i + 1}.</span><span>${item.q}</span><span class="faq-toggle">+</span></summary>
+      <div class="faq-guide"><span class="faq-guide-label">답변 방향 가이드</span>${item.guide}</div>
+    </details>
+  `).join('');
+}
+
 // ─── TOAST ──────────────────────────────────────────────────────────────────
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -1446,6 +1532,7 @@ function showToast(msg) {
 }
 
 init();
+renderInterviewList();
 
 </script>
 </body>
