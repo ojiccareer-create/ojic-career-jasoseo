@@ -488,6 +488,14 @@
   @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
 
 
+/* ── KOREAN LINE-BREAKING ──────────────────────────────────────────────── */
+/* 한글은 어절(단어) 단위로만 줄바꿈되도록 하여 조사(예: "요.")가 혼자 다음 줄로
+   내려가는 것을 방지한다. */
+body, h1, h2, h3, p, span, div, button, a, label, input, textarea {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /* ── TAB NAV EXTRA ─────────────────────────────────────────────────────── */
 .nav-link.active-link { color: var(--white); }
 
@@ -588,7 +596,7 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
   <div class="home-menu-grid">
     <div class="menu-card" onclick="showSection('mbti');mbtiShowStep('select');">
       <div class="menu-num">01</div>
-      <h3>성격유형으로 강점/약점 찾기</h3>
+      <h3>강점/약점 찾기</h3>
       <p>MBTI 16유형별 리포트로 나의 강점과 약점, 추천 커리어까지 확인해보세요.</p>
       <div class="menu-cta">시작하기 →</div>
     </div>
