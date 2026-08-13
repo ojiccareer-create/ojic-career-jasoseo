@@ -921,22 +921,102 @@ function stripLeadingSubject(text) {
   return text;
 }
 
+// ── 제목: 문장을 자르는 대신, 숫자가 들어간 핵심 구절(행동 규모 · 결과)을
+// 직접 뽑아 "OO명 인터뷰를 통한 OO건 반영"처럼 조합한다. ────────────────────
+const METRIC_UNIT = '(%|퍼센트|배|명|건|점|위|개월|년|일|주|만원|억원|원|개|시간|단계|회|차|페이지)';
+const TITLE_FILLER_WORDS = new Set(['그', '이', '저', '약', '먼저', '이후', '특히', '그리고', '또한', '그래서']);
+const TITLE_PRONOUNS = new Set(['저', '나', '우리', '저희', '제', '내']);
+const VERB_STRIP_SUFFIXES = ['하였습니다', '했습니다', '하였다', '했다', '되었습니다', '됐습니다',
+  '되었다', '됐다', '했으며', '하며', '했고', '하고', '해서', '해졌습니다', '졌습니다', '졌다', '해'];
+// 사동/피동형이 불규칙 활용해 어미만 잘라내면 어색해지는 동사(늘다, 줄다, 오르다 등)는
+// 결과 지표에 자주 쓰이는 명사로 직접 매핑한다.
+const IRREGULAR_VERB_NOUNS = {
+  '늘었습니다': '증가', '늘었다': '증가', '늘어났습니다': '증가', '늘어났다': '증가',
+  '줄었습니다': '감소', '줄었다': '감소', '줄어들었습니다': '감소', '줄어들었다': '감소',
+  '올랐습니다': '상승', '올랐다': '상승', '떨어졌습니다': '하락', '떨어졌다': '하락',
+  '높아졌습니다': '상승', '높아졌다': '상승', '낮아졌습니다': '하락', '낮아졌다': '하락'
+};
+
+function nominalizeVerb(word) {
+  if (IRREGULAR_VERB_NOUNS[word]) return IRREGULAR_VERB_NOUNS[word];
+  for (const suf of VERB_STRIP_SUFFIXES) {
+    if (word.length > suf.length && word.endsWith(suf)) return word.slice(0, -suf.length);
+  }
+  // 아는 어미가 아니면 무리하게 잘라내지 않고 원래 형태를 그대로 둔다.
+  return word;
+}
+
+function stripParticleTail(phrase) {
+  return phrase.replace(/(으로|에서|에게|이라는|까지|부터|와|과|을|를|이|가|은|는|의|도|만|로)$/, '');
+}
+
+// 쉼표뿐 아니라 "~해 / ~하고 / ~하며" 같은 연결어미 뒤에서도 절을 나눈다.
+function splitClausesForMetrics(s) {
+  return stripTrailingPunct(s)
+    .split(/[,、]|(?<=해)(?=\s)|(?<=하고)(?=\s)|(?<=하며)(?=\s)|(?<=하여)(?=\s)/)
+    .map(c => c.trim()).filter(Boolean);
+}
+
+// 숫자가 포함된 절마다 {주제어 + 숫자 + 목적어 + 서술어(명사형)} 구조로 짧은 구절을 만든다.
+// 숫자가 2개 이상 섞인 절("5단계를 3단계로")은 비교·과정 서술일 가능성이 높아 제외한다.
+function extractMetricParts(sentences) {
+  const parts = [];
+  sentences.forEach(s => {
+    splitClausesForMetrics(s).forEach(clause => {
+      const words = clause.split(/\s+/).filter(Boolean);
+      const numIdxs = [];
+      words.forEach((w, i) => { if (/\d/.test(w)) numIdxs.push(i); });
+      if (numIdxs.length !== 1) return;
+      const numIdx = numIdxs[0];
+      const numMatch = words[numIdx].match(new RegExp('\\d+(\\.\\d+)?\\s*' + METRIC_UNIT + '?'));
+      if (!numMatch) return;
+      const numberPhrase = numMatch[0].trim();
+
+      const hasVerbAfter = words.length - 1 > numIdx;
+      const verbNoun = hasVerbAfter ? nominalizeVerb(words[words.length - 1]) : '';
+      const afterEnd = hasVerbAfter ? words.length - 1 : words.length;
+      const objPhrase = stripParticleTail(words.slice(numIdx + 1, afterEnd).slice(-2).join(' '));
+
+      const beforeWords = words.slice(0, numIdx).filter(w => !TITLE_FILLER_WORDS.has(w));
+      let subjPhrase = stripParticleTail(beforeWords.slice(-2).join(' '));
+      if (TITLE_PRONOUNS.has(subjPhrase)) subjPhrase = '';
+
+      const core = [subjPhrase, numberPhrase, objPhrase].filter(Boolean).join(' ');
+      if (core) parts.push({ core, verbNoun });
+    });
+  });
+  return parts;
+}
+
+// 행동(A) 쪽에서 규모를 나타내는 숫자 구절 하나, 결과(R) 쪽에서 성과를 나타내는
+// 숫자 구절 하나를 각각 뽑아 "OO를 통한 OO" 형태로 잇는다. 행동 쪽에 쓸 만한
+// 숫자가 없으면 결과 버킷 안의 첫 구절을 행동 자리에 대신 쓴다. 숫자가 전혀
+// 없을 때만 첫 문장에서 뽑은 핵심 문구로 대체한다.
 function stExtractTitle(sentences, buckets) {
-  // result 버킷 안에 숫자가 없는 문장이 먼저 들어있을 수 있으므로,
-  // 버킷 전체에서 숫자가 있는 문장을 우선 찾는다.
-  const numSrc = buckets.result.find(hasNumber) || sentences.find(hasNumber) || '';
-  const numMatch = numSrc.match(/\d+(\.\d+)?\s*(%|퍼센트|배|명|건|점|위|개월|년|일|주|만원|억원|원)?/);
-  const numberPhrase = numMatch ? numMatch[0].trim() : '';
+  const actionParts = extractMetricParts(buckets.action);
+  const resultParts = extractMetricParts(buckets.result);
+
+  let firstPart = actionParts[0] || null;
+  let lastPart = resultParts.length ? resultParts[resultParts.length - 1] : null;
+
+  if (!firstPart && resultParts.length > 1) {
+    firstPart = resultParts[0];
+  }
+  if (!lastPart && actionParts.length > 1) {
+    lastPart = actionParts[actionParts.length - 1];
+  }
+
+  if (firstPart && lastPart && firstPart !== lastPart) {
+    const lastLabel = lastPart.verbNoun ? `${lastPart.core} ${lastPart.verbNoun}` : lastPart.core;
+    return `[ ${firstPart.core}를 통한 ${lastLabel} ]`;
+  }
+  const only = lastPart || firstPart;
+  if (only) {
+    return `[ ${only.verbNoun ? `${only.core} ${only.verbNoun}` : only.core} ]`;
+  }
 
   const core = stripLeadingSubject(coreWords(sentences[0], 26));
-
-  // core 뒤에 항상 고정된 명사구를 붙여, core가 어떤 어미로 끝나든
-  // 제목 전체는 개조식·명사로 마무리되도록 한다.
-  const inner = numberPhrase
-    ? `${core} · ${numberPhrase} 성과`
-    : `${core} · 도전과 성장의 기록`;
-
-  return `[ ${inner} ]`;
+  return `[ ${core} · 도전과 성장의 기록 ]`;
 }
 
 // 최대 글자수(maxChars)에 맞춰 STAR 문단을 줄인다. 예산이 빠듯할 때는
