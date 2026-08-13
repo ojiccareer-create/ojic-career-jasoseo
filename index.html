@@ -700,6 +700,7 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
   </div>
 
   <div class="warn-banner" id="st-warn" style="display:none"></div>
+  <div class="warn-banner" id="st-action-warn" style="display:none"></div>
 
   <div class="card" id="st-result-card" style="display:none">
     <div class="structure-title-badge" id="st-title"></div>
@@ -837,9 +838,13 @@ function genCopy() {
 
 // ─── 자소서 본문 구조화 ───────────────────────────────────────────────────────
 const ST_RESULT_KEYWORDS = ['결과', '성과', '달성', '개선', '증가', '감소', '향상', '절감', '수상', '전환율', '매출', '재구매율', '만족도', '단축', '상승', '축소', '순위'];
-const ST_TASK_KEYWORDS = ['목표', '과제', '문제', '필요했', '해결해야', '요구', '미션', '당면'];
+const ST_TASK_KEYWORDS = ['목표', '과제', '문제', '필요했', '해결해야', '요구', '미션', '당면', '부담', '비효율', '불필요한', '한계', '어려움'];
 const ST_SITU_KEYWORDS = ['당시', '입사', '맡았', '담당했', '상황', '배경', '환경에서', '팀에서', '근무', '재학', '인턴'];
 const ST_ACTION_KEYWORDS = ['진행했', '시도했', '도입했', '제안했', '설계했', '분석했', '기획했', '실행했', '추진했', '구축했', '운영했'];
+// 특정 동사를 다 나열하지 않아도, 한국어 과거형 서술 어미로 끝나면 '행동'일 가능성이 높다고 본다.
+const GENERIC_ACTION_ENDING = /(했습니다|하였습니다|했고|했으며|해왔습니다|했다)\s*$/;
+// "앞으로 ~하겠습니다"류 다짐·포부 문장은 과거 경험을 다루는 STAR 서술이 아니므로 제거 대상이다.
+const PLEDGE_ENDING = /(겠습니다|겠다|고자\s*합니다|할\s*것입니다)\s*$/;
 
 function splitSentences(text) {
   const flat = text.replace(/\r\n/g, '\n').split(/\n+/).join(' ').trim();
@@ -849,17 +854,32 @@ function splitSentences(text) {
 
 function hasNumber(s) { return /\d/.test(s); }
 
+function stripTrailingPunct(s) { return s.replace(/[.!?]+$/, '').trim(); }
+
+function isPledgeSentence(s) {
+  return PLEDGE_ENDING.test(stripTrailingPunct(s));
+}
+
+// 쉼표로 나눈 마지막 절(주로 문장의 핵심 서술어가 위치)을 반환한다.
+function finalClause(s) {
+  const parts = stripTrailingPunct(s).split(/[,、]/);
+  return parts[parts.length - 1].trim();
+}
+
 function stClassify(sentences) {
   const buckets = { situation: [], task: [], action: [], result: [] };
   sentences.forEach((s, idx) => {
-    const scoreOf = kws => kws.reduce((n, k) => n + (s.includes(k) ? 1 : 0), 0);
-    // 순서가 동점 시 우선순위를 결정한다: task > situation > action > result.
-    // 숫자 포함 여부는 키워드 매칭에 가점을 주지 않고, 키워드가 전혀 없을 때의 대체 기준으로만 쓴다.
+    const tail = finalClause(s);
+    const scoreOf = (kws, text) => kws.reduce((n, k) => n + (text.includes(k) ? 1 : 0), 0);
+    // 문장 앞부분에 등장하는 단어(예: "문제") 때문에 실제로는 행동을 서술하는
+    // 문장이 과제/결과로 잘못 분류되는 것을 막기 위해, 문장의 마지막 절(핵심 서술어)에
+    // 가중치를 더 주고 전체 문장은 보조 신호로만 반영한다.
     const scores = {
-      task: scoreOf(ST_TASK_KEYWORDS),
-      situation: scoreOf(ST_SITU_KEYWORDS),
-      action: scoreOf(ST_ACTION_KEYWORDS),
-      result: scoreOf(ST_RESULT_KEYWORDS)
+      task: scoreOf(ST_TASK_KEYWORDS, tail) * 2 + scoreOf(ST_TASK_KEYWORDS, s),
+      situation: scoreOf(ST_SITU_KEYWORDS, s),
+      action: scoreOf(ST_ACTION_KEYWORDS, tail) * 2 + scoreOf(ST_ACTION_KEYWORDS, s)
+        + (GENERIC_ACTION_ENDING.test(tail) ? 2 : 0),
+      result: scoreOf(ST_RESULT_KEYWORDS, tail) * 2 + scoreOf(ST_RESULT_KEYWORDS, s)
     };
     let best = null, bestVal = 0;
     for (const k in scores) { if (scores[k] > bestVal) { bestVal = scores[k]; best = k; } }
@@ -960,7 +980,9 @@ function stFillBlock(id, arr, emptyMsg) {
 function stConvert() {
   const raw = document.getElementById('st-input').value.trim();
   if (!raw) { showToast('내용을 입력해주세요.'); return; }
-  const sentences = splitSentences(raw);
+  // "앞으로 ~하겠습니다" 같은 다짐·포부 문장은 과거 경험을 다루는 STAR 서술이
+  // 아니므로 구조화 대상에서 제외한다.
+  const sentences = splitSentences(raw).filter(s => !isPledgeSentence(s));
   if (sentences.length === 0) { showToast('문장을 인식하지 못했습니다.'); return; }
 
   const buckets = stClassify(sentences);
@@ -997,6 +1019,20 @@ function stConvert() {
     ? `본문 ${bodyLen}자 / 최대 ${maxChars}자`
     : `본문 ${bodyLen}자`;
   countEl.style.color = (maxChars > 0 && bodyLen > maxChars) ? '#f87171' : 'var(--gray-400)';
+
+  // STAR에서는 행동(A)이 전체 분량의 절반 정도를 차지하는 것이 이상적이므로,
+  // 비중이 눈에 띄게 낮으면 자동으로 안내한다.
+  const starTotalLen = fitted.situation.join(' ').length + fitted.task.join(' ').length
+    + fitted.action.join(' ').length + fitted.result.join(' ').length;
+  const actionLen = fitted.action.join(' ').length;
+  const actionRatio = starTotalLen ? actionLen / starTotalLen : 0;
+  const actionWarnEl = document.getElementById('st-action-warn');
+  if (starTotalLen > 0 && actionRatio < 0.35) {
+    actionWarnEl.style.display = 'block';
+    actionWarnEl.textContent = `⚠ 행동(A) 비중이 낮아요 (현재 ${Math.round(actionRatio * 100)}% · 권장 50% 안팎). 무엇을, 어떻게 했는지 구체적인 실행 과정을 더 추가해보세요.`;
+  } else {
+    actionWarnEl.style.display = 'none';
+  }
 
   document.getElementById('st-result-card').style.display = 'block';
 }
