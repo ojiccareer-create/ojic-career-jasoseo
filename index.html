@@ -692,6 +692,10 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
       <label>자소서 초안</label>
       <textarea id="st-input" rows="10" placeholder="편하게 작성한 자소서 본문을 붙여넣어 주세요. 문장 단위로 인식해 구조화합니다."></textarea>
     </div>
+    <div class="form-group" style="margin-bottom:16px;max-width:220px">
+      <label>최대 글자수 (선택)</label>
+      <input id="st-maxchars" type="number" min="0" placeholder="예: 500">
+    </div>
     <button class="btn-primary" onclick="stConvert()">변환</button>
   </div>
 
@@ -707,6 +711,7 @@ textarea:focus { outline: none; border-color: var(--blue-accent); box-shadow: 0 
     <div class="star-block" id="st-task"><span class="star-label">T · 과제</span><p></p></div>
     <div class="star-block" id="st-action"><span class="star-label">A · 행동</span><p></p></div>
     <div class="star-block" id="st-result"><span class="star-label">R · 결과</span><p></p></div>
+    <div id="st-charcount" style="font-size:13px;color:var(--gray-400);margin-top:6px"></div>
     <div class="report-actions">
       <button class="btn-restart" onclick="stCopy()">전체 복사</button>
     </div>
@@ -859,7 +864,10 @@ function stClassify(sentences) {
     let best = null, bestVal = 0;
     for (const k in scores) { if (scores[k] > bestVal) { bestVal = scores[k]; best = k; } }
     if (!best) {
-      if (hasNumber(s) && idx > 0) best = 'result';
+      // 키워드가 전혀 없을 때만 위치로 추정한다. 숫자가 있어도 "매주 3개씩"처럼
+      // 단순 빈도/수량을 나타내는 중간 문장은 결과가 아닐 수 있으므로,
+      // 글 후반부(마지막 두 문장)에 있을 때만 결과로 간주한다.
+      if (hasNumber(s) && idx >= sentences.length - 2) best = 'result';
       else if (idx === 0) best = 'situation';
       else best = 'action';
     }
@@ -883,12 +891,24 @@ function coreWords(sentence, maxChars) {
   return picked.join(' ');
 }
 
+// 제목 맨 앞의 1인칭 주어("제가", "저는" 등)를 잘라내 개조식 문구로 시작하게 한다.
+const LEADING_SUBJECT_WORDS = ['제가', '저는', '저희는', '저의', '제', '나는', '내가'];
+function stripLeadingSubject(text) {
+  const words = text.split(/\s+/);
+  if (words.length > 1 && LEADING_SUBJECT_WORDS.includes(words[0])) {
+    return words.slice(1).join(' ');
+  }
+  return text;
+}
+
 function stExtractTitle(sentences, buckets) {
-  const numSrc = buckets.result[0] || sentences.find(hasNumber) || '';
+  // result 버킷 안에 숫자가 없는 문장이 먼저 들어있을 수 있으므로,
+  // 버킷 전체에서 숫자가 있는 문장을 우선 찾는다.
+  const numSrc = buckets.result.find(hasNumber) || sentences.find(hasNumber) || '';
   const numMatch = numSrc.match(/\d+(\.\d+)?\s*(%|퍼센트|배|명|건|점|위|개월|년|일|주|만원|억원|원)?/);
   const numberPhrase = numMatch ? numMatch[0].trim() : '';
 
-  const core = coreWords(sentences[0], 26);
+  const core = stripLeadingSubject(coreWords(sentences[0], 26));
 
   // core 뒤에 항상 고정된 명사구를 붙여, core가 어떤 어미로 끝나든
   // 제목 전체는 개조식·명사로 마무리되도록 한다.
@@ -897,6 +917,39 @@ function stExtractTitle(sentences, buckets) {
     : `${core} · 도전과 성장의 기록`;
 
   return `[ ${inner} ]`;
+}
+
+// 최대 글자수(maxChars)에 맞춰 STAR 문단을 줄인다. 예산이 빠듯할 때는
+// 숫자·성과가 담긴 결과(R) 문장을 최우선으로 지키고, 남는 예산만큼
+// 나머지 항목의 첫 문장 → 각 항목의 다음 문장 순으로 채운다.
+function stFitToLimit(buckets, maxChars) {
+  const displayOrder = ['situation', 'task', 'action', 'result'];
+  const priorityOrder = ['result', 'situation', 'task', 'action'];
+  const result = { situation: [], task: [], action: [], result: [] };
+  let used = 0;
+
+  priorityOrder.forEach(k => {
+    if (!buckets[k].length) return;
+    const first = buckets[k][0];
+    if (used === 0 || used + first.length + 1 <= maxChars) {
+      result[k].push(first);
+      used += first.length + 1;
+    }
+  });
+
+  displayOrder.forEach(k => {
+    for (let i = 1; i < buckets[k].length; i++) {
+      const t = buckets[k][i];
+      if (used + t.length + 1 <= maxChars) {
+        result[k].push(t);
+        used += t.length + 1;
+      } else {
+        break;
+      }
+    }
+  });
+
+  return result;
 }
 
 function stFillBlock(id, arr, emptyMsg) {
@@ -923,13 +976,27 @@ function stConvert() {
 
   document.getElementById('st-title').textContent = stExtractTitle(sentences, buckets);
 
-  const leadSrc = buckets.result[0] || buckets.action[buckets.action.length - 1] || sentences[sentences.length - 1];
+  const leadSrc = buckets.result.find(hasNumber) || buckets.result[0] || buckets.action[buckets.action.length - 1] || sentences[sentences.length - 1];
   document.getElementById('st-lead').textContent = leadSrc;
 
-  stFillBlock('st-situation', buckets.situation, '(어떤 상황·배경이었는지 1~2문장을 추가해보세요)');
-  stFillBlock('st-task', buckets.task, '(어떤 목표·과제가 주어졌는지 추가해보세요)');
-  stFillBlock('st-action', buckets.action, '(구체적으로 어떻게 행동했는지 추가해보세요)');
-  stFillBlock('st-result', buckets.result, '(숫자로 표현할 수 있는 결과를 추가해보세요)');
+  const maxCharsRaw = document.getElementById('st-maxchars').value.trim();
+  const maxChars = maxCharsRaw ? parseInt(maxCharsRaw, 10) : 0;
+  const fitted = (maxChars > 0)
+    ? stFitToLimit(buckets, Math.max(maxChars - leadSrc.length - 1, 0))
+    : buckets;
+
+  stFillBlock('st-situation', fitted.situation, '(어떤 상황·배경이었는지 1~2문장을 추가해보세요)');
+  stFillBlock('st-task', fitted.task, '(어떤 목표·과제가 주어졌는지 추가해보세요)');
+  stFillBlock('st-action', fitted.action, '(구체적으로 어떻게 행동했는지 추가해보세요)');
+  stFillBlock('st-result', fitted.result, '(숫자로 표현할 수 있는 결과를 추가해보세요)');
+
+  const bodyLen = [leadSrc, ...fitted.situation, ...fitted.task, ...fitted.action, ...fitted.result]
+    .join(' ').length;
+  const countEl = document.getElementById('st-charcount');
+  countEl.textContent = maxChars > 0
+    ? `본문 ${bodyLen}자 / 최대 ${maxChars}자`
+    : `본문 ${bodyLen}자`;
+  countEl.style.color = (maxChars > 0 && bodyLen > maxChars) ? '#f87171' : 'var(--gray-400)';
 
   document.getElementById('st-result-card').style.display = 'block';
 }
